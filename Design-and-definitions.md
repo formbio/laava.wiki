@@ -1,6 +1,14 @@
+# Purpose and scope
+
+LAAVA is a software package and executable bioinformatics workflow for the analysis of recombinant adeno-associated virus (rAAV) products by long-read sequencing.
+
+This document describes the LAAVA software package to support testing and verification by developers and users.
+
 # Overview
 
-This workflow characterizes the identity, purity, and heterogeneity of recombinant adeno-associated virus (rAAV) products by analysis of PacBio long-read sequencing data. Sequencing read alignments are used to identify full-length sequences, potential contaminants such as truncated reads and chimeras, and small sequence variants (substitutions, insertions, and deletions), and generate a visual report of each sample’s alignment-based characteristics along with supporting data files.
+The LAAVA workflow characterizes the identity, purity, and heterogeneity of rAAV products by analysis of PacBio long-read sequencing data. Sequencing read alignments are used to identify full-length sequences, potential contaminants such as truncated reads and chimeras, and small sequence variants (substitutions, insertions, and deletions), and generate a visual report of each sample’s alignment-based characteristics along with supporting data files.
+
+## References
 
 For DNA library preparation prior to sequencing, see:
 * [Procedure & checklist - Preparing multiplexed AAV SMRTbell libraries using SMRTbell prep kit 3.0](https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-multiplexed-AAV-SMRTbell-libraries-using-SMRTbell-prep-kit-3.0.pdf)
@@ -41,3 +49,89 @@ vector+backbone |Read aligns to a fragment including the vector as well as plasm
 backbone        |Read aligns to a fragment originating solely from the plasmid backbone sequence.
 snapback        |Read consists of a double-stranded, sub-genomic fragment including only one ITR and read alignments in both (+) and (-) polarities. (ssAAV only)
 
+# Interfaces
+
+LAAVA is primarily run as a Nextflow workflow, given a fixed set of inputs to produce outputs as both consolidated summary reports and a number of supplementary data files.
+
+## Inputs
+
+### Files
+
+- Sequencing reads (unmapped BAM)
+  - PacBio AAV sequencing read set, as HiFi/CCS reads in unaligned BAM format. The
+    PacBio instrument should be run in AAV mode.
+- Vector annotation (BED)
+  - Annotated vector construct region coordinates in 4-column BED format. Must include 1
+    region with the label 'vector', indicating the payload region that spans ITR to ITR.
+    May also include additional labeled regions, e.g.  for ITR, promoter, and CDS
+    regions, but these will not affect the output.
+- Reference sequences (FASTA):
+    - Vector plasmid, as a single-record FASTA
+    - RepCap plasmid (optional)
+    - Helper plasmid and other sequences of interest (e.g. Lambda), as a multi-record FASTA
+    - Host genome (optional but recommended), as a multi-record FASTA. Best to include
+      only the canonical chromosomes and not the alternative contigs.
+
+### Options
+
+- AAV Serotype
+  - Serotype name for ITR flip/flop analysis, e.g. "AAV2", or leave blank to skip.
+
+
+## Outputs
+
+### Summary results
+
+- AAV report
+  - HTML report: SampleID_AAV_report.html
+  - PDF report: SampleID_AAV_report.pdf
+
+- Summary tables
+  - SampleID.alignments.tsv
+  - SampleID.readsummary.tsv
+  - SampleID.sequence-error.tsv
+  - SampleID.flipflop.tsv
+  - SampleID.Rdata
+
+
+### Supplementary data files
+
+- Alignment files
+  - Mapped reads: SampleID.sort_by_name.sam
+  - Tagged reads: SampleID.tagged.bam
+  - Refence names: reference_names.tsv
+
+- Read count and classification tables
+  - SampleID.nonmatch_stat.csv.gz
+  - SampleID.per_read.csv
+  - SampleID.summary.csv
+  - SampleID.flipflop_assignments.txt (optional)
+
+
+# Functional units
+
+## Nextflow workflow
+
+The information flow is orchestrated end-to-end as a standard Nextflow workflow, taking the inputs listed above as its parameters and writing its outputs to the specified directory.
+
+## Read mapping
+
+A reference sequence database is constructed from the construct sequence, packaging and other sequences (primarily RepCap and Helper plasmids,  but also allowing other sequences such as a Lambda phage spike-in for normalization), and the host cell genome (e.g. human reference genome if HEK293 producer cells were used). 
+
+AAV sequencing reads are then aligned to these reference sequences using [minimap2](https://github.com/lh3/minimap2) to yield a single file of mapped reads in BAM format.
+
+## Read classification
+
+Each read in the mapped BAM is scanned with a custom Python script to assign it to a source (e.g. AAV, host, packaging, or chimeric). Each AAV-assigned read's alignment (CIGAR string) is then examined to assign it to a "type" and "subtype" following the definitions in the tables above.
+
+The outputs of this step are read alignment metrics in several tabular files in CSV format, a "tagged" BAM with additional metadata attached to reads, and additional subset BAM files with the reads assigned to each type and subtype. The latter files are not used in creating the final summary report, but may be useful for independent analysis with [IGV](https://igv.org/) or custom scripts.
+
+## Flip/Flop configuration analysis
+
+If the AAV serotype is specified and flop/flop analysis is enabled in the workflow, each read in the "tagged" BAM from the previous step is then scanned again to determine the flip/flop configurations of the ITR regions. Local alignment of each AAV read to the given (or built-in, for AAV2) ITR sequences is performed with the Smith-Waterman algorithm implemented in [Parasail](https://github.com/jeffdaily/parasail).
+
+The alignment results from this step are output as a tabular text file in TSV format, as well as subset BAM files for full-length, left-partial, and right-partial vector sequence reads.
+
+## Report generation
+
+The CSV and TSV files from the above steps are summarized with R code embedded in an Rmarkdown template to generate the final visual report in HTML and PDF formats.
