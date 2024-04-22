@@ -114,6 +114,8 @@ LAAVA is primarily run as a Nextflow workflow, given a fixed set of inputs to pr
 
 The information flow is orchestrated end-to-end as a standard Nextflow workflow, taking the inputs listed above as its parameters and writing its outputs to the specified directory.
 
+The analysis scripts and their dependencies are containerized as a Docker image, which the Nextflow uses as the environment to execute each step (task) of the workflow. The same Docker image can also be run interactively for exploratory analysis or troubleshooting.
+
 ## Read mapping
 
 A reference sequence database is constructed from the construct sequence, packaging and other sequences (primarily RepCap and Helper plasmids,  but also allowing other sequences such as a Lambda phage spike-in for normalization), and the host cell genome (e.g. human reference genome if HEK293 producer cells were used). 
