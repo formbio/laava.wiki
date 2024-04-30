@@ -45,9 +45,10 @@ full            |Read alignment includes the entire ITR-to-ITR target vector seq
 left-partial    |Read aligns to a fragment of the vector originating from the left (upstream) ITR of the vector while not covering the right ITR.
 right-partial   |Read aligns to a fragment of the vector originating from the right (downstream) ITR of the vector while not covering the left ITR.
 partial         |Read aligns to a fragment of the vector originating from within the ITR sequences.
-vector+backbone |Read aligns to a fragment including the vector as well as plasmid backbone sequence.
+vector+backbone |Read aligns to a fragment including the vector as well as plasmid backbone sequence. Implies read-through beyond the right ITR, or reverse packaging if the alignment is to only the left ITR and backbone.
 backbone        |Read aligns to a fragment originating solely from the plasmid backbone sequence.
-snapback        |Read consists of a double-stranded, sub-genomic fragment including only one ITR and read alignments in both (+) and (-) polarities. (ssAAV only)
+snapback        |Read (in ssAAV only) consists of a double-stranded, sub-genomic fragment including only one ITR and read alignments in both (+) and (-) polarities. This configuration may emerge from events such as DNA nicks, DNA damage, template switching, and a nicking break and non-homologous end joining of the vector genome during replication.
+
 
 # Interfaces
 
