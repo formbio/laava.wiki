@@ -16,6 +16,9 @@ For DNA library preparation prior to sequencing, see:
 For a discussion of the workflow's internal steps, see:
 * [Tutorial: Analyzing AAV Data](https://github.com/Magdoll/AAV/wiki/Tutorial:-Analyzing-AAV-Data#4-aav-classification)
 
+For more detailed definitions of AAV-related concepts, see:
+* [AAV Data Dictionary](https://www.formbio.com/aav-data-dictionary)
+
 # Definitions
 Term|Definition
 ---:|----------------
