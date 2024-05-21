@@ -126,6 +126,10 @@ If the AAV serotype is specified and flop/flop analysis is enabled in the workfl
 
 The alignment results from this step are output as a tabular text file in TSV format, as well as subset BAM files for full-length, left-partial, and right-partial vector sequence reads.
 
+## Sequence variants
+
+The [CIGAR string](https://genome.sph.umich.edu/wiki/SAM#What_is_a_CIGAR.3F) of each aligned read is checked for insertion ("I"), deletion ("D"), mismatch ("X"), and gap ("N") positions. These are each counted and summarized in a tabular file ("*.nonmatch_stat.csv.gz"). The counts  and positions of insertions, deletions, and mismatches (i.e. substitutions) are each plotted in the output report. The gap counts and user-specified target gap threshold are used to classify a read as "full-gap", but are not reported separately as sequence variants.
+
 ## Report generation
 
 The CSV and TSV files from the above steps are summarized with R code embedded in an Rmarkdown template to generate the final visual report in HTML and PDF formats.
