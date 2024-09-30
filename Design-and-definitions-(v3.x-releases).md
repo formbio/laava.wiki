@@ -20,37 +20,73 @@ For more detailed definitions of AAV-related concepts, see:
 * [AAV Data Dictionary](https://www.formbio.com/aav-data-dictionary)
 
 # Definitions
-Term|Definition
----:|----------------
-Flip/Flop|One ITR is formed by two palindromic arms, called B–B' and C–C', embedded in a larger one, A–A'. The order of these palindromic sequences defines the flip or flop orientation of the ITR. ([Read more](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5655423/))
 
 
-## AAV types
+## Reference labels
+
+Table: Reference label definitions.
+
+Reference Label    |Definition
+:-----------------:|----------------------------------------------------
+vector             |Read originates from the vector plasmid.
+repcap             |Read originates from the RepCap plasmid. The Rep gene encodes four proteins (Rep78, Rep68, Rep52, and Rep40), which are required for viral genome replication and packaging, while Cap expression gives rise to the viral capsid proteins (VP; VP1/VP2/VP3), which form the outer capsid shell that protects the viral genome, as well as being actively involved in cell binding and internalization.
+helper             |Read originates from the helper plasmid. In addition to Rep and Cap, AAV requires a helper plasmid containing genes from adenovirus. These genes (E4, E2a and VA) mediate AAV replication.
+host               |Read originates from the host genome that is given (e.g. hg38, CHM13).
+chimeric-vector    |One part of the read aligns to the vector plasmid, while another part of the same read aligns to a different reference sequence.
+chimeric-nonvector |The read consists of fragments that align to two or more different reference sequences, neither of which is the vector plasmid.
+
+
+## Assigned types
 
 Assigned Type|Definition
-------------:|----------------------------------------------------
-scAAV        |Self-complementary AAV where one half of the payload region is a reverse complement of the other, resulting in an intra-molecular double-stranded DNA template. A sequencing read is inferred as scAAV if it has both a primary and supplementary alignment to the vector genome.
-ssAAV        |AAV where the resulting DNA template is expected to be single-stranded, as opposed to self-complementary. A sequencing read is inferred as ssAAV if it has a single alignment to the AAV genome and no complementary secondary alignment.
-other        |Read consists of a fragment mapping to the vector but with unexpected polarities (e.g. +,-,- or +,+,+) and cannot be well-defined at the moment. This means that the algorithm was not able to distinguish the read either as ssAAV or scAAV by the definitions above, usually due to multiple supplementary alignments on the vector region or other unusual alignment features.
-host         |Read originates from the host genome that is given (e.g. hg38, CHM13).
-repcap       |Read originates from the repcap plasmid. The Rep gene encodes four proteins (Rep78, Rep68, Rep52, and Rep40), which are required for viral genome replication and packaging, while Cap expression gives rise to the viral capsid proteins (VP; VP1/VP2/VP3), which form the outer capsid shell that protects the viral genome, as well as being actively involved in cell binding and internalization.
-helper       |Read originates from the helper plasmid. In addition to Rep and Cap, AAV requires a helper plasmid containing genes from adenovirus. These genes (E4, E2a and VA) mediate AAV replication.
-chimeric     |Read consists of fragments that map to one or more "genomes" (e.g. vector and host; helper and repcap).
-
-*Note:* Even though ssAAV distinguishes one ITR as the wildtype (wtITR) and the other as the mutated ITR (mITR), we will still refer to them as "left ITR" and "right ITR". For example, "left-partial" would be equivalent to "mITR-partial" in the case where the mITR is the left ITR based on the given genomic coordinates.
+:-----------:|----------------------------------------------------
+ssAAV        |Single-stranded AAV vector genome where the resulting DNA template is expected to be single-stranded, as opposed to self-complementary. A sequencing read is inferred as ssAAV if it has a single alignment to the vector plasmid’s ITR-to-ITR payload region and no complementary supplemental alignment.
+scAAV        |Self-complementary AAV vector genome where one half of the payload region is a reverse complement of the other, resulting in an intramolecular double-stranded DNA template. A sequencing read is inferred as scAAV if it aligns to the payload region in both forward (+) and reverse (-) read directions.
+backbone     |Read aligns to the vector plasmid sequence but fully outside of the annotated ITR-to-ITR region, indicating that the sequence fragment originated solely from the plasmid backbone.
+other-vector |Read consists of a fragment mapping to the vector but with characteristics other than those listed above.
 
 
 ## AAV subtypes
 
-Assigned Subtype|Definition
----------------:|----------------------------------------------------------------
-full            |Read alignment includes the entire ITR-to-ITR target vector sequence.
-left-partial    |Read aligns to a fragment of the vector originating from the left (upstream) ITR of the vector while not covering the right ITR.
-right-partial   |Read aligns to a fragment of the vector originating from the right (downstream) ITR of the vector while not covering the left ITR.
-partial         |Read aligns to a fragment of the vector originating from within the ITR sequences.
-vector+backbone |Read aligns to a fragment including the vector as well as plasmid backbone sequence. May imply read-through beyond the right ITR, or reverse packaging if the alignment is to only the left ITR and backbone.
-backbone        |Read aligns to a fragment originating solely from the plasmid backbone sequence.
-snapback        |Read (in ssAAV only) consists of a double-stranded, sub-genomic fragment including only one ITR and read alignments in both (+) and (-) polarities. This configuration may emerge from events such as DNA nicks, DNA damage, template switching, and a nicking break and non-homologous end joining of the vector genome during replication.
+These subtypes are defined for a single-stranded AAV input vector, i.e. when the workflow is run with ``vector_type = ss``:
+
+Assigned Type|Assigned Subtype|Definition
+:-----------:|:--------------:|------------------------------------------------
+ssAAV        |full            |Read aligns to a fragment of the vector originating from the left (upstream) ITR and ending at the right (downstream) ITR of the vector.
+ssAAV        |full-gap        |Read aligns to the vector ITR-to-ITR region, as with “full”, but with a significant number of gaps in the alignment between the ITRs.
+ssAAV        |read-through    |Read aligns to a fragment including the vector as well as plasmid backbone sequence. May imply read-through beyond the right ITR, or reverse packaging if the alignment is to only the left ITR and backbone.
+ssAAV        |partial         |Read aligns to a fragment of the vector originating from within the ITR sequences.
+ssAAV        |left-partial    |Read aligns to a fragment of the vector originating from the left (upstream) ITR of the vector while not covering the right ITR.
+ssAAV        |right-partial   |Read aligns to a fragment of the vector originating from the right (downstream) ITR of the vector while not covering the left ITR.
+ssAAV        |left-snapback   |Read consists of a double-stranded, sub-genomic fragment including only the left ITR and aligned symmetrically to the (+) and (-) strands.
+ssAAV        |right-snapback  |Read consists of a double-stranded, sub-genomic fragment including only the right ITR and aligned symmetrically to the (+) and (-) strands.
+other-vector |snapback        |Read aligns to a double-stranded fragment in both (+) and (-) strands, but does not include either ITR.
+other-vector |unresolved-dimer|Read aligns to a double-stranded fragment covering the full ITR-to-ITR region in both (+) and (-) strands. A dimer in ssAAV context, twice the size of a ssAAVV-full vector genome.
+other-vector |tandem          |Read has two or more overlapping alignments on the same strand, but none on the reverse strand, indicating tandem duplication of the same region.
+other-vector |complex         |Read aligns to a double-stranded fragment with asymmetrical and/or multiple alignments on the (+) and (-) strands.
+other-vector |unclassified    |Read alignment does not match any of the above orientations.
+
+
+These subtypes are defined for a self-complementary AAV input vector, i.e. when the workflow is run with ``vector_type = sc``:
+
+Assigned Type|Assigned Subtype|Definition
+:-----------:|:--------------:|------------------------------------------------
+scAAV        |full            |Read aligns to a fragment of the vector originating from the left (upstream) ITR and ending at the right (downstream) ITR of the vector.
+scAAV        |full-gap        |Read aligns to the vector ITR-to-ITR region, as with “full”, but with a significant number of gaps in the alignment between the ITRs.
+scAAV        |read-through    |Read aligns to a fragment including the vector as well as plasmid backbone sequence. May imply read-through beyond the right ITR, or reverse packaging if the alignment is to only the left ITR and backbone.
+scAAV        |partial         |Read aligns to a fragment of the vector originating from within the ITR sequences.
+scAAV        |itr-partial     |Read aligns only to a single-stranded fragment of the vector originating from the left ITR while not covering the right ITR.
+scAAV        |snapback        |Read consists of a double-stranded, sub-genomic fragment including only the left ITR and read alignments in both (+) and (-) strands.
+other-vector |tandem          |Read has two or more overlapping alignments on the same strand, but none on the reverse strand, indicating tandem duplication of the same region.
+other-vector |complex         |Read aligns to a double-stranded fragment with asymmetrical and/or multiple alignments on the (+) and (-) strands.
+other-vector |unclassified    |Read alignment does not match any of the above orientations.
+
+
+## Flip/Flop configurations
+
+Term|Definition
+---:|----------------
+Flip/Flop|One ITR is formed by two palindromic arms, called B–B' and C–C', embedded in a larger one, A–A'. The order of these palindromic sequences defines the flip or flop orientation of the ITR. ([Read more](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5655423/))
 
 
 # Interfaces
