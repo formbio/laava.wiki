@@ -97,14 +97,51 @@ LAAVA is primarily run as a Nextflow workflow, given a fixed set of inputs to pr
 
 Description | Format | Expected source
 ------------|--------|-----------------
-PacBio HiFi/CCS sequencing reads \* | Unaligned BAM | PacBio Sequel II or Revio sequencer run in AAV mode
-Vector genome annotation \* | UCSC BED (BED4 or BED12) with "vector" labeled region | Construct design
+PacBio HiFi/CCS sequencing reads \* | Unaligned BAM or FASTQ | PacBio Sequel II or Revio sequencer run in AAV mode
+Vector genome annotation \* | UCSC BED (BED4 or BED12) with labeled ITRs or "vector" region | Construct design
 Vector plasmid sequence \* | Single-record FASTA | Construct design
 Packaging plasmids and other sequences | Multi-record FASTA | Process design
 Host cell reference genome sequence | Multi-record FASTA | Process design or public database
-AAV serotype | FASTA or string label for lookup | Construct design
+ITR flip/flop sequences | FASTA | Construct design and AAV ITR serotype
 
  \* = Required
+
+
+Labels used to guide the handling of the input files above:
+
+
+- ITR labels used in the vector annotation BED file: `itr_label_1`, `itr_label_2`
+    - These are case-sensitive and must match exactly.
+    - The order does not matter: LAAVA will check for the presence of both labels in the
+      annotation BED file, and treat the first match as the left (5') ITR and the second
+      as the right (3') ITR. If the annotation uses the same label for both, e.g. 'ITR',
+      you only need to specify `itr_label_1` as 'ITR', and that label will correctly match
+      both ITR regions in the annotation BED.
+    - If both fields are left blank, LAAVA will fall back to the legacy mode of looking
+      for a region labeled "vector" instead.
+- Sequence IDs used in the packaging FASTA file: `repcap_name`, `helper_name`, `lambda_name`
+    - These are case-sensitive and must match exactly.
+    - If not specified, the reference sequence IDs in the packaging FASTA file will be
+      counted and reported with their original names. If specified but not found in the
+      packaging FASTA file, LAAVA will raise an error.
+    - If `repcap_name` is specified and found in the packaging FASTA, certain plots
+      related to RepCap read alignments will be included in the output report.
+- ITR AAV Serotype name (`flipflop_name`)
+    - Selects a set of built-in ITR sequences for flip/flop analysis. Currently, the
+      only built-in set of ITR sequences is for the AAV2 serotype.
+    - Specifying 'AAV2' here is equivalent to providing the same sequences as a FASTA
+      file via the "ITR flip/flop sequences" input field above.
+
+Parameters used for read classification:
+
+- Vector type
+  - Whether the vector construct is designed to be single-stranded AAV (ssAAV),
+    self-complementary AAV (scAAV), or unknown/unspecified, in which case the pipeline will guess based on the fraction of reads aligned to the vector contig that have exactly one alignment.
+- Thresholds for "full" read classification
+    - Target gap threshold
+    - Max allowed outside vector
+    - Max allowed missing flanking
+
 
 ## Outputs
 
@@ -114,26 +151,20 @@ AAV serotype | FASTA or string label for lookup | Construct design
   - HTML report: SampleID_AAV_report.html
   - PDF report: SampleID_AAV_report.pdf
 
-- Summary tables
-  - SampleID.alignments.tsv
-  - SampleID.readsummary.tsv
-  - SampleID.sequence-error.tsv
-  - SampleID.flipflop.tsv
-  - SampleID.Rdata
-
 
 ### Supplementary data files
 
 - Alignment files
   - Mapped reads: SampleID.sort_by_name.sam
   - Tagged reads: SampleID.tagged.bam
-  - Refence names: reference_names.tsv
+  - Refence names: SampleID.reference_names.tsv
 
-- Read count and classification tables
-  - SampleID.nonmatch_stat.csv.gz
-  - SampleID.per_read.csv
-  - SampleID.summary.csv
-  - SampleID.flipflop_assignments.txt (optional)
+- Summary tables
+  - SampleID.metadata.tsv
+  - SampleID.alignments.tsv.gz
+  - SampleID.per_read.tsv.gz
+  - SampleID.nonmatch.tsv.gz
+  - SampleID.flipflop.tsv.gz (optional)
 
 
 # Functional units
