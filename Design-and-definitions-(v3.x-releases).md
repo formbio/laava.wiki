@@ -89,6 +89,41 @@ Term|Definition
 Flip/Flop|One ITR is formed by two palindromic arms, called B–B' and C–C', embedded in a larger one, A–A'. The order of these palindromic sequences defines the flip or flop orientation of the ITR. ([Read more](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5655423/))
 
 
+# Functional units
+
+## Nextflow workflow
+
+The information flow is orchestrated end-to-end as a standard Nextflow workflow, taking the inputs listed above as its parameters and writing its outputs to the specified directory.
+
+The analysis scripts and their dependencies are containerized as a Docker image, which the Nextflow uses as the environment to execute each step (task) of the workflow. The same Docker image can also be run interactively for exploratory analysis or troubleshooting.
+
+## Read mapping
+
+A reference sequence database is constructed from the construct sequence, packaging and other sequences (primarily RepCap and Helper plasmids,  but also allowing other sequences such as a Lambda phage spike-in for normalization), and the host cell genome (e.g. human reference genome if HEK293 producer cells were used). 
+
+AAV sequencing reads are then aligned to these reference sequences using [minimap2](https://github.com/lh3/minimap2) to yield a single file of mapped reads in BAM format.
+
+## Read classification
+
+Each read in the mapped BAM is scanned with a custom Python script to assign it to a source (e.g. AAV, host, packaging, or chimeric). Each AAV-assigned read's alignment (CIGAR string) is then examined to assign it to a "type" and "subtype" following the definitions in the tables above.
+
+The outputs of this step are read alignment metrics in several tabular files in CSV format, a "tagged" BAM with additional metadata attached to reads, and additional subset BAM files with the reads assigned to each type and subtype. The latter files are not used in creating the final summary report, but may be useful for independent analysis with [IGV](https://igv.org/) or custom scripts.
+
+## Flip/Flop configuration analysis
+
+If the AAV serotype is specified and flop/flop analysis is enabled in the workflow, each read in the "tagged" BAM from the previous step is then scanned again to determine the flip/flop configurations of the ITR regions. Local alignment of each AAV read to the given (or built-in, for AAV2) ITR sequences is performed with the Smith-Waterman algorithm implemented in [Parasail](https://github.com/jeffdaily/parasail).
+
+The alignment results from this step are output as a tabular text file in TSV format, as well as subset BAM files for full-length, left-partial, and right-partial vector sequence reads.
+
+## Sequence variants
+
+The [CIGAR string](https://genome.sph.umich.edu/wiki/SAM#What_is_a_CIGAR.3F) of each aligned read is checked for insertion ("I"), deletion ("D"), mismatch ("X"), and gap ("N") positions. These are each counted and summarized in a tabular file ("*.nonmatch_stat.csv.gz"). The counts  and positions of insertions, deletions, and mismatches (i.e. substitutions) are each plotted in the output report. The gap counts and user-specified target gap threshold are used to classify a read as "full-gap", but are not reported separately as sequence variants.
+
+## Report generation
+
+The tabular (TSV) files from the above steps are summarized with R code embedded in an Rmarkdown template to generate the final visual report in HTML and PDF formats.
+
+
 # Interfaces
 
 LAAVA is primarily run as a Nextflow workflow, given a fixed set of inputs to produce outputs as both consolidated summary reports and a number of supplementary data files.
@@ -157,46 +192,29 @@ Parameters used for read classification:
 - Alignment files
   - Mapped reads: SampleID.sort_by_name.sam
   - Tagged reads: SampleID.tagged.bam
-  - Refence names: SampleID.reference_names.tsv
+  - Reference names: SampleID.reference_names.tsv
 
-- Summary tables
-  - SampleID.metadata.tsv
-  - SampleID.alignments.tsv.gz
-  - SampleID.per_read.tsv.gz
-  - SampleID.nonmatch.tsv.gz
-  - SampleID.flipflop.tsv.gz (optional)
+### Summary tables
+
+The processing steps after alignment generate tabular results as tab-separated text files (TSV). The larger files, aside from the metadata TSV, are also compressed with gzip. These files are used to generate the final visual report (HTML/PDF).
+
+The schema for each of these TSVs is described below.
+
+#### Sample metadata (``SampleID.metadata.tsv``)
+
+Column name         | Data type | Example value         | Description
+--------------------|-----------|-----------------------|------------
+sample_unique_id    | string    |       sc.subsample005 |
+sample_display_name | string    |                    sc |
+sequencing_run_id   | string    | m54119U_210730_213233 |
 
 
-# Functional units
+#### Alignment metrics (``SampleID.alignments.tsv.gz``)
 
-## Nextflow workflow
 
-The information flow is orchestrated end-to-end as a standard Nextflow workflow, taking the inputs listed above as its parameters and writing its outputs to the specified directory.
+#### Read classification (``SampleID.per_read.tsv.gz``)
 
-The analysis scripts and their dependencies are containerized as a Docker image, which the Nextflow uses as the environment to execute each step (task) of the workflow. The same Docker image can also be run interactively for exploratory analysis or troubleshooting.
+#### Sequence variants (``SampleID.nonmatch.tsv.gz``)
 
-## Read mapping
+#### Flip/flop configurations (``SampleID.flipflop.tsv.gz``, optional)
 
-A reference sequence database is constructed from the construct sequence, packaging and other sequences (primarily RepCap and Helper plasmids,  but also allowing other sequences such as a Lambda phage spike-in for normalization), and the host cell genome (e.g. human reference genome if HEK293 producer cells were used). 
-
-AAV sequencing reads are then aligned to these reference sequences using [minimap2](https://github.com/lh3/minimap2) to yield a single file of mapped reads in BAM format.
-
-## Read classification
-
-Each read in the mapped BAM is scanned with a custom Python script to assign it to a source (e.g. AAV, host, packaging, or chimeric). Each AAV-assigned read's alignment (CIGAR string) is then examined to assign it to a "type" and "subtype" following the definitions in the tables above.
-
-The outputs of this step are read alignment metrics in several tabular files in CSV format, a "tagged" BAM with additional metadata attached to reads, and additional subset BAM files with the reads assigned to each type and subtype. The latter files are not used in creating the final summary report, but may be useful for independent analysis with [IGV](https://igv.org/) or custom scripts.
-
-## Flip/Flop configuration analysis
-
-If the AAV serotype is specified and flop/flop analysis is enabled in the workflow, each read in the "tagged" BAM from the previous step is then scanned again to determine the flip/flop configurations of the ITR regions. Local alignment of each AAV read to the given (or built-in, for AAV2) ITR sequences is performed with the Smith-Waterman algorithm implemented in [Parasail](https://github.com/jeffdaily/parasail).
-
-The alignment results from this step are output as a tabular text file in TSV format, as well as subset BAM files for full-length, left-partial, and right-partial vector sequence reads.
-
-## Sequence variants
-
-The [CIGAR string](https://genome.sph.umich.edu/wiki/SAM#What_is_a_CIGAR.3F) of each aligned read is checked for insertion ("I"), deletion ("D"), mismatch ("X"), and gap ("N") positions. These are each counted and summarized in a tabular file ("*.nonmatch_stat.csv.gz"). The counts  and positions of insertions, deletions, and mismatches (i.e. substitutions) are each plotted in the output report. The gap counts and user-specified target gap threshold are used to classify a read as "full-gap", but are not reported separately as sequence variants.
-
-## Report generation
-
-The CSV and TSV files from the above steps are summarized with R code embedded in an Rmarkdown template to generate the final visual report in HTML and PDF formats.
