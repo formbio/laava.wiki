@@ -202,19 +202,72 @@ The schema for each of these TSVs is described below.
 
 #### Sample metadata (``SampleID.metadata.tsv``)
 
-Column name         | Data type | Example value         | Description
---------------------|-----------|-----------------------|------------
-sample_unique_id    | string    |       sc.subsample005 |
-sample_display_name | string    |                    sc |
-sequencing_run_id   | string    | m54119U_210730_213233 |
+| Column name         | Data type   | Example value         |
+|:--------------------|:------------|:----------------------|
+| sample_unique_id    | string      | sc.subsample005       |
+| sample_display_name | string      | sc                    |
+| sequencing_run_id   | string      | m54119U_210730_213233 |
 
 
 #### Alignment metrics (``SampleID.alignments.tsv.gz``)
 
 
+| Column name        | Data type   | Example value                  |
+|:-------------------|:------------|:-------------------------------|
+| sample_unique_id   | string      | sc.subsample005                |
+| read_id            | string      | m54119U_210730_213233/1728/ccs |
+| read_len           | int64       | 4091                           |
+| is_mapped          | string      | Y                              |
+| is_supp            | string      | N                              |
+| map_name           | string      | dsCB-GFP                       |
+| map_start0         | int64       | 661                            |
+| map_end1           | int64       | 2741                           |
+| map_strand         | string      | +                              |
+| map_len            | int64       | 2080                           |
+| map_iden           | float64     | 0.9999931083                   |
+| map_label          | string      | vector                         |
+| map_target_overlap | string      | full                           |
+
 #### Read classification (``SampleID.per_read.tsv.gz``)
+
+
+test/build/sc.per_read.tsv.gz
+-----------------------------
+| Column name         | Data type   | Example value                  |
+|:--------------------|:------------|:-------------------------------|
+| read_id             | string      | m54119U_210730_213233/1728/ccs |
+| has_primary         | string      | Y                              |
+| has_supp            | string      | Y                              |
+| assigned_type       | string      | scAAV                          |
+| assigned_subtype    | string      | full                           |
+| effective_count     | int64       | 1                              |
+| reference_label     | string      | vector                         |
+| read_target_overlap | string      | full                           |
 
 #### Sequence variants (``SampleID.nonmatch.tsv.gz``)
 
+
+test/build/sc.nonmatch.tsv.gz
+-----------------------------
+| Column name   | Data type   | Example value                  |
+|:--------------|:------------|:-------------------------------|
+| read_id       | string      | m54119U_210730_213233/1728/ccs |
+| pos0          | int64       | 670                            |
+| type          | string      | I                              |
+| type_len      | int64       | 1                              |
+
 #### Flip/flop configurations (``SampleID.flipflop.tsv.gz``, optional)
+
+| Column name   | Data type   | Example value                      |
+|:--------------|:------------|:-----------------------------------|
+| name          | string      | m64011_220616_211638/67481/ccs/rev |
+| type          | string      | ssAAV                              |
+| subtype       | string      | left-partial                       |
+| start         | int64       | 38                                 |
+| end           | int64       | 1517                               |
+| leftITR       | string      | unclassified                       |
+| rightITR      | string      | unclassified                       |
+
+
+
 
