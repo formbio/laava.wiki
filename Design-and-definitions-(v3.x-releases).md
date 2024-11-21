@@ -211,7 +211,6 @@ The schema for each of these TSVs is described below.
 
 #### Alignment metrics (``SampleID.alignments.tsv.gz``)
 
-
 | Column name        | Data type   | Example value                  |
 |:-------------------|:------------|:-------------------------------|
 | sample_unique_id   | string      | sc.subsample005                |
@@ -230,9 +229,6 @@ The schema for each of these TSVs is described below.
 
 #### Read classification (``SampleID.per_read.tsv.gz``)
 
-
-test/build/sc.per_read.tsv.gz
------------------------------
 | Column name         | Data type   | Example value                  |
 |:--------------------|:------------|:-------------------------------|
 | read_id             | string      | m54119U_210730_213233/1728/ccs |
@@ -246,9 +242,6 @@ test/build/sc.per_read.tsv.gz
 
 #### Sequence variants (``SampleID.nonmatch.tsv.gz``)
 
-
-test/build/sc.nonmatch.tsv.gz
------------------------------
 | Column name   | Data type   | Example value                  |
 |:--------------|:------------|:-------------------------------|
 | read_id       | string      | m54119U_210730_213233/1728/ccs |
@@ -267,7 +260,4 @@ test/build/sc.nonmatch.tsv.gz
 | end           | int64       | 1517                               |
 | leftITR       | string      | unclassified                       |
 | rightITR      | string      | unclassified                       |
-
-
-
 
